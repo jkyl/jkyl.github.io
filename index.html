@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="https://github.com/jkyl.png">
+  <title>Jon Kyl</title>
+  <style>
+    section {
+      display: none;
+    }
+
+    section.active {
+      display: block;
+    }
+
+    nav a.active {
+      font-weight: bold;
+    }
+
+    .track-title {
+      cursor: pointer;
+    }
+
+    .track-title:hover {
+      text-decoration: underline;
+    }
+
+    .track.active .track-title {
+      font-weight: bold;
+    }
+
+    /* Player */
+    #now-playing button,
+    #full button,
+    .player-controls button {
+      border: 0;
+      padding: 0;
+      background: none;
+      color: #000;
+      font: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #now-playing button.link,
+    #full button.link {
+      min-height: 44px;
+      color: #00e;
+      text-decoration: underline;
+    }
+
+    #now-playing button:focus-visible,
+    #full button:focus-visible,
+    .player-controls button:focus-visible,
+    .scrub:focus-visible {
+      outline: 2px solid #00e;
+      outline-offset: 2px;
+    }
+
+    svg.icon {
+      display: block;
+      width: 24px;
+      height: 24px;
+      margin: auto;
+      fill: currentColor;
+    }
+
+    .player-controls {
+      display: flex;
+      margin: 0 0 0 -14px;
+    }
+
+    .player-controls button {
+      width: 44px;
+      height: 44px;
+    }
+
+    /* On: black on white turned round */
+    .shuffle.active svg {
+      background: #000;
+      color: #fff;
+      outline: 4px solid #000;
+    }
+
+    #now-playing:not([hidden]) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      max-width: 500px;
+      margin-bottom: 10px;
+    }
+
+    .bar {
+      display: flex;
+      flex: 0 0 100%;
+      align-items: center;
+    }
+
+    .bar .play {
+      flex: none;
+      width: 44px;
+      height: 44px;
+      margin-left: -14px;
+    }
+
+    .bar .scrub {
+      margin: 0 12px;
+    }
+
+    #now-playing .link {
+      order: 1;
+      margin-left: 14px;
+    }
+
+    .time {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .scrubbing .elapsed {
+      font-weight: bold;
+    }
+
+    /* Dimmed if the sound is slow to start */
+    .play svg {
+      transition: opacity .2s;
+    }
+
+    .loading .play svg {
+      opacity: .35;
+      transition-delay: .5s;
+    }
+
+    /* A hairline, thicker up to the knob. --p is the position, 0 to 1. */
+    .scrub {
+      --knob: 14px;
+      --line: 3px;
+      --p: 0;
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 0;
+      background:
+        linear-gradient(#000, #000) 0 50% / calc(var(--p) * 100%) var(--line) no-repeat,
+        linear-gradient(#000, #000) 0 50% / 100% 1px no-repeat;
+      cursor: pointer;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .scrub::-webkit-slider-runnable-track {
+      height: 44px;
+      background: none;
+    }
+
+    .scrub::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: var(--knob);
+      height: var(--knob);
+      margin-top: calc(22px - var(--knob) / 2);
+      border: 0;
+      border-radius: 50%;
+      background: #000;
+      box-shadow: none;
+    }
+
+    .scrub::-moz-range-track {
+      background: none;
+    }
+
+    .scrub::-moz-range-thumb {
+      width: var(--knob);
+      height: var(--knob);
+      border: 0;
+      border-radius: 50%;
+      background: #000;
+    }
+
+    /* Length not known until the track first plays */
+    .scrub:disabled {
+      background: linear-gradient(#000, #000) 0 50% / 100% 1px no-repeat;
+      cursor: default;
+      opacity: .3;
+    }
+
+    .scrub:disabled::-webkit-slider-thumb {
+      visibility: hidden;
+    }
+
+    .scrub:disabled::-moz-range-thumb {
+      visibility: hidden;
+    }
+
+    /* Full screen */
+    html:has(#full[open]) {
+      overflow: hidden;
+    }
+
+    #full {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: none;
+      height: 100vh;
+      height: 100dvh;
+      max-height: none;
+      margin: 0;
+      border: 0;
+      padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+      background: #fff;
+      color: #000;
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+    }
+
+    #full[open] {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    #full::backdrop {
+      background: #fff;
+    }
+
+    .full-head {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      border-bottom: 1px solid #000;
+      font-size: 17px;
+    }
+
+    .full-head .link {
+      min-width: 44px;
+      justify-self: start;
+      text-align: left;
+    }
+
+    #full-count {
+      justify-self: end;
+    }
+
+    .full-title {
+      align-self: center;
+      min-width: 0;
+      padding: 16px 0;
+      text-align: center;
+    }
+
+    #full-name {
+      margin: 0;
+      font-size: clamp(40px, min(14vw, 20vh), 112px);
+      line-height: 1.05;
+      outline: 0;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+    }
+
+    #full-name.long {
+      font-size: clamp(26px, min(7.5vw, 9vh), 60px);
+      line-height: 1.15;
+    }
+
+    #full-next {
+      min-height: 1.3em;
+      margin: 14px 0 0;
+      font-size: 19px;
+      line-height: 1.3;
+      font-style: italic;
+      overflow-wrap: anywhere;
+    }
+
+    .full-controls {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    /* Above the line, where a thumb on the knob doesn't cover them */
+    .full-times {
+      display: flex;
+      justify-content: space-between;
+      font-size: 19px;
+    }
+
+    .full-controls .scrub {
+      --knob: 22px;
+      --line: 5px;
+      display: block;
+    }
+
+    .full-buttons {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 400px;
+      margin: 14px auto 12px;
+    }
+
+    .full-buttons button {
+      width: 48px;
+      height: 56px;
+    }
+
+    .full-buttons .icon {
+      width: 30px;
+      height: 30px;
+    }
+
+    .full-buttons .by15 .icon {
+      width: 48px;
+      height: 48px;
+    }
+
+    #full .full-buttons .play {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: #000;
+      color: #fff;
+    }
+
+    .full-buttons .play .icon {
+      width: 34px;
+      height: 34px;
+    }
+
+    #full .full-shuffle {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+      padding: 0 14px;
+      font-size: 17px;
+    }
+
+    .full-extras {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    #full .copy-link {
+      min-width: 74px;
+      font-size: 17px;
+    }
+
+    .full-shuffle .icon {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* A phone on its side: title on the left, controls on the right */
+    @media (max-height: 480px) and (orientation: landscape) {
+      #full[open] {
+        grid-template: auto 1fr / 1fr 1.1fr;
+        column-gap: 32px;
+      }
+
+      .full-head {
+        grid-column: 1 / -1;
+      }
+
+      .full-controls {
+        align-self: center;
+      }
+
+      #full-name {
+        font-size: clamp(30px, min(7vw, 20vh), 64px);
+      }
+
+      #full-name.long {
+        font-size: clamp(22px, 3.4vw, 34px);
+      }
+
+      .full-buttons {
+        margin: 4px auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Jon Kyl</h1>
+    <p><i>Research engineer &mdash; San Francisco, CA</i></p>
+    <nav>[ <a href="#bio" class="active">bio</a> | <a href="#music">music</a> | <a href="#contact">contact</a> ]</nav>
+    <hr>
+  </header>
+
+  <main>
+    <section id="bio" class="active">
+      <h2>Employment</h2>
+      <ul>
+        <li><a href="https://www.prometheus.ai">Prometheus</a>, Member of Technical Staff, 2026&ndash;present</li>
+        <li><a href="https://cartesia.ai">Cartesia</a>, Member of Technical Staff, 2026</li>
+        <li><a href="https://mirage.app">Mirage</a>, Research Engineer, 2025&ndash;2026</li>
+        <li><a href="https://unity.com">Unity</a>, Senior ML Engineer, 2019&ndash;2025</li>
+        <li><a href="https://huawei.com">Huawei</a>, Senior ML Engineer, 2018&ndash;2019</li>
+      </ul>
+
+      <h2>Education</h2>
+      <ul>
+        <li><a href="https://uchicago.edu">University of Chicago</a>, B.A. Physics with Honors, 2012&ndash;2016</li>
+      </ul>
+    </section>
+
+    <section id="music">
+      <div id="music-auth">
+        <p>
+          <input type="password" id="music-password" placeholder="password">
+          <button id="music-submit">Enter</button>
+        </p>
+        <p id="music-error" style="color: red; display: none;">Incorrect password.</p>
+      </div>
+      <div id="music-content" style="display: none;">
+        <h2>DJ Mixes</h2>
+        <div class="player" id="mix-player">
+          <p class="player-controls">
+            <button class="prev" aria-label="Previous"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+            <button class="next" aria-label="Next"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+            <button class="shuffle" aria-label="Shuffle" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-shuffle"/></svg></button>
+          </p>
+        </div>
+        <ul class="tracklist" id="mix-tracklist"></ul>
+
+        <h2>Original Tunes</h2>
+        <div class="player" id="tunes-player">
+          <p class="player-controls">
+            <button class="prev" aria-label="Previous"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+            <button class="next" aria-label="Next"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+            <button class="shuffle" aria-label="Shuffle" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-shuffle"/></svg></button>
+          </p>
+        </div>
+        <ul class="tracklist" id="tunes-tracklist"></ul>
+      </div>
+    </section>
+
+    <section id="contact">
+      <h2>Contact</h2>
+      <ul>
+        <li>Email: <a href="mailto:jonathan5kyl@gmail.com">jonathan5kyl@gmail.com</a></li>
+        <li>GitHub: <a href="https://github.com/jkyl">github.com/jkyl</a></li>
+        <li>LinkedIn: <a href="https://linkedin.com/in/j-kyl">linkedin.com/in/j-kyl</a></li>
+        <li>Hugging Face: <a href="https://huggingface.co/jon-kyl">huggingface.co/jon-kyl</a></li>
+      </ul>
+    </section>
+
+  </main>
+
+  <!-- Load nothing until play: if iOS has loaded only the metadata, a seek before
+       the first play leaves it silent, looking as if it's playing -->
+  <audio id="audio" preload="none" crossorigin="use-credentials"></audio>
+
+  <!-- Moves under the current track in its list, with that list's buttons -->
+  <div id="now-playing" hidden>
+    <div class="bar">
+      <button class="play" aria-label="Play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
+      <span class="time elapsed"></span>
+      <input class="scrub" type="range" min="0" step="any" aria-label="Position">
+      <span class="time left"></span>
+    </div>
+    <button class="link" id="open-full">full screen</button>
+    <button class="link copy-link">copy link</button>
+  </div>
+
+  <dialog id="full" aria-labelledby="full-name">
+    <div class="full-head">
+      <button class="link" id="close-full">close</button>
+      <span id="full-station"></span>
+      <span id="full-count"></span>
+    </div>
+    <div class="full-title">
+      <h2 id="full-name" tabindex="-1" autofocus></h2>
+      <p id="full-next"></p>
+    </div>
+    <div class="full-controls">
+      <div class="full-times">
+        <span class="time elapsed"></span>
+        <span class="time left"></span>
+      </div>
+      <input class="scrub" type="range" min="0" step="any" aria-label="Position">
+      <div class="full-buttons">
+        <button id="full-prev" aria-label="Previous"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+        <button class="by15" id="full-back" aria-label="Back 15 seconds"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+        <button class="play" aria-label="Play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
+        <button class="by15" id="full-forward" aria-label="Forward 15 seconds"><svg class="icon" aria-hidden="true"><use href="#i-forward"/></svg></button>
+        <button id="full-next-track" aria-label="Next"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+      </div>
+      <div class="full-extras">
+        <button class="full-shuffle shuffle" id="full-shuffle" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-shuffle"/></svg> shuffle</button>
+        <button class="link copy-link">copy link</button>
+      </div>
+    </div>
+  </dialog>
+
+  <svg hidden>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M4 4h2.5v16H4zM20 4v16L7.5 12z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M17.5 4H20v16h-2.5zM4 4v16l12.5-8z"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M2 7h4l10 10h5M2 17h4l3.5-3.5M12.5 10.5L16 7h5M18 3.5L21.5 7 18 10.5M18 13.5l3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-back" viewBox="0 0 48 48"><path d="M24 7a18 18 0 1 1-16.3 10.3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M25 1v12l-10-6z"/><text x="24" y="31" text-anchor="middle" font-size="17">15</text></symbol>
+    <symbol id="i-forward" viewBox="0 0 48 48"><path d="M24 7a18 18 0 1 0 16.3 10.3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M23 1v12l10-6z"/><text x="24" y="31" text-anchor="middle" font-size="17">15</text></symbol>
+  </svg>
+
+  <footer>
+    <hr>
+    <p><i>Last updated October 2026</i></p>
+  </footer>
+
+  <script>
+    // When developing over an SSH tunnel, talk to the CDN through a forwarded
+    // localhost port so its session cookie isn't a blocked third-party cookie.
+    const AUDIO_BASE = ['localhost', '127.0.0.1'].includes(location.hostname)
+      ? 'http://localhost:8888'
+      : 'https://audio.jkyl.io';
+
+    async function hashPassword(password) {
+      const data = new TextEncoder().encode(password);
+      const hash = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function unlockMusic() {
+      document.getElementById('music-auth').style.display = 'none';
+      document.getElementById('music-content').style.display = 'block';
+      localStorage.setItem('music-unlocked', 'true');
+    }
+
+    async function tryUnlock() {
+      const password = document.getElementById('music-password').value;
+      const hash = await hashPassword(password);
+      const res = await fetch(`${AUDIO_BASE}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ hash })
+      });
+      if (res.ok) {
+        localStorage.setItem('music-unlocked', 'true');
+        location.reload();
+      } else {
+        document.getElementById('music-error').style.display = 'block';
+      }
+    }
+
+    document.getElementById('music-password').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') tryUnlock();
+    });
+
+    document.getElementById('music-submit').addEventListener('click', tryUnlock);
+
+    // Navigation with proper URL hash support
+    const navLinks = document.querySelectorAll('nav a');
+    const sections = document.querySelectorAll('section');
+
+    function showSection(id) {
+      const sectionId = Array.from(sections).some(section => section.id === id) ? id : 'bio';
+
+      navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + sectionId));
+      sections.forEach(s => s.classList.toggle('active', s.id === sectionId));
+
+      // Preload the first station for this section if no station is active
+      if (!activeStation) {
+        for (const stationId in stations) {
+          if (stations[stationId].section === sectionId) {
+            preloadStation(stations[stationId]);
+            break;
+          }
+        }
+      }
+    }
+
+    navLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        const target = link.getAttribute('href').slice(1);
+        showSection(target);
+        history.pushState(null, '', '#' + target);
+        e.preventDefault();
+      });
+    });
+
+    window.addEventListener('hashchange', () => {
+      showSection(location.hash.slice(1) || 'bio');
+    });
+
+    // Audio player with single shared element
+    const audio = document.getElementById('audio');
+    const nowPlaying = document.getElementById('now-playing');
+    let activeStation = null;
+
+    // Position to start from once the track loads, or null
+    let resumeAt = null;
+    // Length from the last visit, so the time can be shown before the track loads
+    let savedDuration = 0;
+    // Kept here because a refresh can drop the playing track from its list
+    let currentTitle = '';
+
+    function formatTime(seconds) {
+      const s = Math.floor(seconds);
+      const mm = Math.floor(s / 60) % 60;
+      const ss = String(s % 60).padStart(2, '0');
+      return s >= 3600 ? `${Math.floor(s / 3600)}:${String(mm).padStart(2, '0')}:${ss}` : `${mm}:${ss}`;
+    }
+
+    // The player draws its own time from these. The browser's own controls read
+    // 0:00 on iOS after a reload, until play is tapped.
+    function getPosition() {
+      return resumeAt ?? audio.currentTime;
+    }
+
+    function getDuration() {
+      return Number.isFinite(audio.duration) ? audio.duration : savedDuration;
+    }
+
+    function seekTo(position) {
+      const duration = getDuration();
+      // Stop just short of the end, so a skip never cuts straight to the next track
+      const target = Math.max(0, duration ? Math.min(position, duration - 1) : position);
+      if (audio.readyState > 0) {
+        audio.currentTime = target;
+      } else {
+        resumeAt = target;
+      }
+      updatePlayer();
+    }
+
+    function skipBy(seconds) {
+      seekTo(getPosition() + seconds);
+    }
+
+    function togglePlay() {
+      if (audio.paused) {
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
+    }
+
+    audio.addEventListener('loadedmetadata', () => {
+      if (resumeAt === null) return;
+      audio.currentTime = resumeAt;
+      resumeAt = null;
+    });
+
+    // The player is drawn twice: under the track in its list, and full screen
+    const full = document.getElementById('full');
+    const all = selector => document.querySelectorAll(`#now-playing ${selector}, #full ${selector}`);
+    const byId = id => document.getElementById(id);
+
+    // The time under the finger during a drag, or null, and the track it's for
+    let scrubTime = null;
+    let scrubFile = null;
+
+    function setText(element, text) {
+      if (element.textContent !== text) element.textContent = text;
+    }
+
+    // Redraw the player. Called on every change of track, time or play state.
+    function updatePlayer() {
+      const station = activeStation;
+      if (!station) return;
+      if (scrubFile !== station.currentFile) scrubTime = null;
+
+      const duration = getDuration();
+      const position = scrubTime ?? getPosition();
+      // From whole seconds, so the two times change together and always add up
+      const left = duration ? `\u2212${formatTime(Math.max(0, Math.floor(duration) - Math.floor(position)))}` : '';
+
+      all('.elapsed').forEach(el => setText(el, formatTime(position)));
+      all('.left').forEach(el => setText(el, left));
+      all('.scrub').forEach(el => {
+        el.disabled = !duration;
+        el.max = duration || 1;
+        el.value = duration ? position : 0;
+        el.style.setProperty('--p', duration ? Math.min(1, position / duration) : 0);
+        el.setAttribute('aria-valuetext', formatTime(position) + (duration ? ` of ${formatTime(duration)}` : ''));
+      });
+      all('.play').forEach(el => {
+        el.setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
+        el.querySelector('use').setAttribute('href', audio.paused ? '#i-play' : '#i-pause');
+      });
+      const loading = !audio.paused && audio.readyState < 3;
+      [nowPlaying, full].forEach(el => {
+        el.classList.toggle('loading', loading);
+        el.classList.toggle('scrubbing', scrubTime !== null);
+      });
+
+      const next = upNext(station);
+      setText(byId('full-station'), station.name);
+      setText(byId('full-count'), station.currentIdx < 0 ? '' : `${station.currentIdx + 1} of ${station.tracks.length}`);
+      setText(byId('full-name'), currentTitle);
+      byId('full-name').classList.toggle('long', currentTitle.length > 24);
+      setText(byId('full-next'), next ? `next: ${next.title}` : '');
+      byId('full-shuffle').classList.toggle('active', station.shuffleOn);
+      byId('full-shuffle').setAttribute('aria-pressed', station.shuffleOn);
+      Object.values(stations).forEach(s => s.shuffleBtn.setAttribute('aria-pressed', s.shuffleOn));
+
+      syncFull();
+    }
+
+    // Move on release, not during the drag
+    function endScrub() {
+      if (scrubTime === null) return;
+      const target = scrubTime;
+      scrubTime = null;
+      seekTo(target);
+    }
+
+    all('.scrub').forEach(el => {
+      el.addEventListener('input', () => {
+        scrubTime = Number(el.value);
+        scrubFile = activeStation.currentFile;
+        updatePlayer();
+      });
+      // No change event if the drag ends where it began
+      ['change', 'pointerup', 'touchend'].forEach(type => el.addEventListener(type, endScrub));
+      el.addEventListener('touchcancel', () => {
+        scrubTime = null;
+        updatePlayer();
+      });
+      el.addEventListener('keydown', e => {
+        const seconds = { ArrowLeft: -15, ArrowDown: -15, ArrowRight: 15, ArrowUp: 15 }[e.key];
+        if (seconds) skipBy(seconds);
+        else if (e.code === 'Space') togglePlay();
+        else return;
+        e.preventDefault();
+      });
+    });
+
+    all('.play').forEach(el => el.onclick = togglePlay);
+    byId('full-prev').onclick = () => move(activeStation, -1);
+    byId('full-next-track').onclick = () => move(activeStation, 1);
+    byId('full-back').onclick = () => skipBy(-15);
+    byId('full-forward').onclick = () => skipBy(15);
+    byId('full-shuffle').onclick = () => activeStation.shuffleBtn.click();
+
+    // Copy a link to the current track that anyone can download from for a day.
+    // Safari only allows copying during the tap, so hand it a promise of the link.
+    async function copyShareLink() {
+      const query = new URLSearchParams({ folder: activeStation.path.split('/').pop(), file: activeStation.currentFile });
+      const link = fetch(`${AUDIO_BASE}/share?${query}`, { credentials: 'include' }).then(async res => {
+        if (!res.ok) throw new Error(res.status);
+        return AUDIO_BASE + (await res.json()).path;
+      });
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/plain': link.then(url => new Blob([url], { type: 'text/plain' }))
+      })]);
+    }
+
+    all('.copy-link').forEach(el => el.onclick = async () => {
+      let message = 'copied (24h)';
+      try {
+        await copyShareLink();
+      } catch {
+        message = 'couldn\u2019t copy';
+      }
+      el.textContent = message;
+      setTimeout(() => el.textContent = 'copy link', 2500);
+    });
+
+    // Full screen is a history entry, so Back closes it and a reload keeps it
+    let closing = false;
+
+    function syncFull() {
+      const open = Boolean(history.state?.player && activeStation) && !closing;
+      if (open === full.open) return;
+      if (open) {
+        full.showModal();
+      } else {
+        full.close();
+        // The browser loses track of it if the player moved to another row
+        byId('open-full').focus({ preventScroll: true, focusVisible: !matchMedia('(hover: none)').matches });
+        nowPlaying.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function closeFull() {
+      if (closing) return;
+      closing = true;
+      syncFull();
+      history.back();
+    }
+
+    byId('open-full').onclick = () => {
+      if (closing) return;
+      // Or Safari scrolls to #music on the way back
+      history.scrollRestoration = 'manual';
+      history.pushState({ player: true }, '');
+      syncFull();
+    };
+    byId('close-full').onclick = closeFull;
+    full.addEventListener('cancel', e => {
+      e.preventDefault();
+      closeFull();
+    });
+    // A second Escape can close it without asking
+    full.addEventListener('close', () => {
+      if (history.state?.player) closeFull();
+    });
+    window.addEventListener('popstate', () => {
+      closing = false;
+      syncFull();
+      if (!full.open) setTimeout(() => history.scrollRestoration = 'auto', 100);
+    });
+
+    ['loadedmetadata', 'durationchange', 'timeupdate', 'seeking', 'seeked', 'play', 'playing', 'pause', 'waiting', 'ended']
+      .forEach(type => audio.addEventListener(type, () => updatePlayer()));
+
+    // Lock screen and media keys
+    const mediaSession = navigator.mediaSession;
+
+    function updateMediaSession() {
+      if (!mediaSession || !activeStation) return;
+      mediaSession.metadata = new MediaMetadata({
+        title: currentTitle,
+        artist: 'Jon Kyl',
+        album: activeStation.name
+      });
+    }
+
+    function updateMediaPosition() {
+      if (!mediaSession?.setPositionState || !getDuration()) return;
+      mediaSession.setPositionState({
+        duration: getDuration(),
+        position: Math.min(getPosition(), getDuration())
+      });
+    }
+
+    if (mediaSession) {
+      const actions = {
+        play: () => audio.play().catch(() => {}),
+        pause: () => audio.pause(),
+        seekbackward: e => skipBy(-(e.seekOffset || 15)),
+        seekforward: e => skipBy(e.seekOffset || 15),
+        seekto: e => seekTo(e.seekTime)
+      };
+      // Phones only have room for skip or track buttons, and mixes are long, so
+      // only set these where there are media keys
+      if (!matchMedia('(pointer: coarse)').matches) {
+        actions.previoustrack = () => activeStation && move(activeStation, -1);
+        actions.nexttrack = () => activeStation && move(activeStation, 1);
+      }
+      for (const [action, handler] of Object.entries(actions)) {
+        // Browsers throw on actions they don't know
+        try { mediaSession.setActionHandler(action, handler); } catch {}
+      }
+      ['loadedmetadata', 'seeked', 'playing', 'pause'].forEach(type => audio.addEventListener(type, updateMediaPosition));
+    }
+
+    // Save player state for persistence
+    function savePlayerState() {
+      if (activeStation && activeStation.currentIdx >= 0) {
+        localStorage.setItem('player-state', JSON.stringify({
+          stationId: activeStation.id,
+          file: activeStation.tracks[activeStation.currentIdx].file,
+          position: getPosition(),
+          duration: getDuration(),
+          playing: !audio.paused
+        }));
+      }
+    }
+
+    // Save state periodically and on unload
+    setInterval(savePlayerState, 1000);
+    window.addEventListener('pagehide', event => {
+      savePlayerState();
+      if (event.persisted) return;
+      audio.pause();
+      audio.onerror = null;
+      audio.src = '';
+    });
+
+    const stationConfigs = [
+      { id: 'mix', name: 'DJ Mixes', playerId: 'mix-player', tracklistId: 'mix-tracklist', path: `${AUDIO_BASE}/mixes`, json: `${AUDIO_BASE}/mixes/index.jsonl`, section: 'music' },
+      { id: 'tunes', name: 'Original Tunes', playerId: 'tunes-player', tracklistId: 'tunes-tracklist', path: `${AUDIO_BASE}/original-tunes`, json: `${AUDIO_BASE}/original-tunes/index.jsonl`, section: 'music' }
+    ];
+
+    const stations = {};
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function initStation(cfg) {
+      const container = document.getElementById(cfg.playerId);
+      const tracklist = document.getElementById(cfg.tracklistId);
+      const controls = container.querySelector('.player-controls');
+      const shuffleBtn = container.querySelector('.shuffle');
+
+      const station = {
+        id: cfg.id,
+        name: cfg.name,
+        section: cfg.section,
+        path: cfg.path,
+        json: cfg.json,
+        tracks: [],
+        currentIdx: -1,
+        shuffleOrder: [],
+        shufflePos: 0,
+        shuffleOn: false,
+        container, tracklist, controls, shuffleBtn
+      };
+
+      // The buttons move with the player, so scroll to keep the tapped one in place
+      const skip = dir => e => {
+        const button = e.currentTarget;
+        const top = button.getBoundingClientRect().top;
+        move(station, dir);
+        window.scrollBy(0, button.getBoundingClientRect().top - top);
+      };
+      container.querySelector('.prev').onclick = skip(-1);
+      container.querySelector('.next').onclick = skip(1);
+      shuffleBtn.onclick = () => {
+        station.shuffleOn = !station.shuffleOn;
+        shuffleBtn.classList.toggle('active', station.shuffleOn);
+        if (station.shuffleOn && station.tracks.length) {
+          station.shuffleOrder = shuffle([...Array(station.tracks.length).keys()]);
+          station.shufflePos = 0;
+        }
+        updatePlayer();
+      };
+
+      return station;
+    }
+
+    async function refreshStation(station) {
+      if (station.loading) return;
+      station.loading = true;
+      try {
+        const res = await fetch(station.json, { credentials: 'include', cache: 'no-store' });
+        if (res.status === 401) {
+          localStorage.removeItem('music-unlocked');
+          document.getElementById('music-content').style.display = 'none';
+          document.getElementById('music-auth').style.display = 'block';
+          return;
+        }
+        if (!res.ok) return;
+        const text = await res.text();
+        if (text === station.catalog) return;
+        const tracks = text.trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
+        if (tracks.some(t => typeof t.file !== 'string' || typeof t.title !== 'string')) return;
+        if (station.id === 'mix') unlockMusic();
+
+        // A refreshed list may have insertions or removals. Leave the audio
+        // element alone, even if the track being played has been delisted.
+        const initial = station.catalog === undefined;
+        station.catalog = text;
+        station.tracks = tracks;
+        station.currentIdx = tracks.findIndex(t => t.file === station.currentFile);
+        station.shuffleOrder = shuffle([...tracks.keys()]);
+        station.shufflePos = Math.max(0, station.shuffleOrder.indexOf(station.currentIdx));
+        render(station);
+        updatePlayer();
+        if (initial) restoreStation(station);
+      } catch {
+        // Keep the last good list if the network is unavailable on wake.
+      } finally {
+        station.loading = false;
+      }
+    }
+
+    function restoreStation(station) {
+      const saved = localStorage.getItem('player-state');
+      if (saved) {
+        try {
+          const state = JSON.parse(saved);
+          // Older saved sessions only have a numeric track index.
+          const idx = state.file ? station.tracks.findIndex(t => t.file === state.file) : state.trackIdx;
+          if (state.stationId === station.id && idx >= 0 && idx < station.tracks.length) {
+            loadTrack(station, idx, false, state.position, state.duration);
+            nowPlaying.scrollIntoView({ block: 'nearest' });
+            if (state.playing) audio.play().catch(() => {});
+            return;
+          }
+        } catch {}
+      }
+      if (station.section === location.hash.slice(1) && !activeStation) {
+        preloadStation(station);
+      }
+    }
+
+    function render(station) {
+      // Reuse rows by file, so a refresh doesn't disturb the player mid-tap
+      const list = station.tracklist;
+      const old = new Map([...list.children].map(li => [li.dataset.file, li]));
+      const rows = station.tracks.map((t, i) => {
+        let li = old.get(t.file);
+        if (li) {
+          old.delete(t.file);
+        } else {
+          li = document.createElement('li');
+          li.className = 'track';
+          li.dataset.file = t.file;
+          li.append(document.createElement('span'));
+          li.firstChild.className = 'track-title';
+        }
+        // Set text rather than HTML so a track title can never inject markup
+        li.firstChild.textContent = t.title;
+        li.firstChild.onclick = () => loadTrack(station, i, true);
+        li.classList.toggle('active', i === station.currentIdx && activeStation === station);
+        return li;
+      });
+
+      // Put the player under its track, or at the top if the track was delisted.
+      // The buttons sit below it, or at the top while this list isn't playing.
+      if (activeStation === station) {
+        const host = rows[station.currentIdx] ?? station.container;
+        if (nowPlaying.parentNode !== host) host.append(nowPlaying);
+      }
+      const controlsHost = activeStation === station ? nowPlaying : station.container;
+      if (station.controls.parentNode !== controlsHost) controlsHost.append(station.controls);
+
+      old.forEach(li => li.remove());
+      rows.forEach((li, i) => {
+        if (list.children[i] !== li) list.insertBefore(li, list.children[i] ?? null);
+      });
+    }
+
+    function loadTrack(station, idx, autoplay, position = 0, duration = 0) {
+      if (idx < 0 || idx >= station.tracks.length) return;
+
+      // Switch active station
+      const previous = activeStation;
+      activeStation = station;
+      if (previous && previous !== station) {
+        previous.currentIdx = -1;
+        previous.currentFile = null;
+        render(previous);
+      }
+      station.currentIdx = idx;
+      station.currentFile = station.tracks[idx].file;
+
+      // Update shufflePos to match current track if in shuffle mode
+      if (station.shuffleOn) {
+        const pos = station.shuffleOrder.indexOf(idx);
+        if (pos >= 0) station.shufflePos = pos;
+      }
+
+      // Move the player under this track
+      audio.pause();
+      nowPlaying.hidden = false;
+      render(station);
+
+      const track = station.tracks[idx];
+      currentTitle = track.title;
+
+      // Clear the previous track's error handler
+      audio.onerror = null;
+
+      resumeAt = position > 0 ? position : null;
+      savedDuration = duration;
+      audio.src = `${station.path}/${encodeURIComponent(track.file)}`;
+      updateMediaSession();
+      updatePlayer();
+
+      if (autoplay) {
+        audio.onerror = () => {
+          audio.onerror = null;
+          // Skip to next track on error
+          setTimeout(() => move(station, 1), 100);
+        };
+        // Play now rather than on canplay, which iOS may hold back until play
+        audio.play().catch(() => {});
+      }
+    }
+
+    // The track that plays after this one, or null if shuffle hasn't picked it yet
+    function upNext(station) {
+      if (station.tracks.length < 2) return null;
+      if (!station.shuffleOn) return station.tracks[(Math.max(0, station.currentIdx) + 1) % station.tracks.length];
+      return station.tracks[station.shuffleOrder[station.shufflePos + 1]] ?? null;
+    }
+
+    function move(station, dir) {
+      if (!station.tracks.length) return;
+
+      let newIdx;
+      if (station.shuffleOn) {
+        station.shufflePos = (station.shufflePos + dir + station.shuffleOrder.length) % station.shuffleOrder.length;
+        if (station.shufflePos === 0 && dir > 0) {
+          // Reshuffle when wrapping
+          station.shuffleOrder = shuffle([...Array(station.tracks.length).keys()]);
+        }
+        newIdx = station.shuffleOrder[station.shufflePos];
+      } else {
+        // Sequential order by index
+        const current = station.currentIdx >= 0 ? station.currentIdx : 0;
+        newIdx = (current + dir + station.tracks.length) % station.tracks.length;
+      }
+      loadTrack(station, newIdx, true);
+    }
+
+    function preloadStation(station) {
+      if (!station.tracks.length) return;
+      // Always reload to ensure audio element is properly attached and loaded
+      const idx = station.shuffleOn ? station.shuffleOrder[station.shufflePos] : 0;
+      loadTrack(station, idx, false);
+    }
+
+    audio.addEventListener('ended', () => {
+      // Right away: iOS may suspend a background page as soon as the sound stops
+      if (activeStation) move(activeStation, 1);
+    });
+
+    // After a seek the sound can lag behind the clock (iOS estimates positions in
+    // MP3 and FLAC), leaving the clock stopped at the end. Move on when it does.
+    let atEndSince = null;
+    setInterval(() => {
+      const atEnd = !audio.paused && !audio.seeking && audio.currentTime > 0 && audio.currentTime >= audio.duration - 0.05;
+      if (!atEnd) {
+        atEndSince = null;
+      } else if (atEndSince === null) {
+        atEndSince = Date.now();
+      } else if (Date.now() - atEndSince >= 400) {
+        atEndSince = null;
+        if (activeStation) move(activeStation, 1);
+      }
+    }, 200);
+
+    // Initialize
+    stationConfigs.forEach(cfg => {
+      stations[cfg.id] = initStation(cfg);
+    });
+
+    function refreshCatalogs() {
+      if (localStorage.getItem('music-unlocked') === 'true') {
+        Object.values(stations).forEach(refreshStation);
+      }
+    }
+
+    refreshCatalogs();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') refreshCatalogs();
+    });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) refreshCatalogs();
+    });
+
+    // Handle initial hash after stations exist
+    if (location.hash) {
+      showSection(location.hash.slice(1));
+    }
+
+    // Global keyboard controls on music tab
+    document.addEventListener('keydown', (e) => {
+      if (!document.getElementById('music').classList.contains('active')) return;
+      if (e.target.matches('input')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.code === 'ArrowRight' && activeStation) {
+        e.preventDefault();
+        move(activeStation, 1);
+      }
+      else if (e.code === 'ArrowLeft' && activeStation) {
+        e.preventDefault();
+        move(activeStation, -1);
+      }
+    });
+  </script>
+</body>
+</html>
